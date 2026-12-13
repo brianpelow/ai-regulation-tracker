@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+### Fixed
+- FDIC returned no entries because fdic.gov no longer serves its old rss.xml. FDIC press releases and Financial Institution Letters now come from FDIC's GovDelivery feeds.
+- SEC returned no entries because the press release feed moved. It now reads sec.gov/news/pressreleases.rss and sends the declared User-Agent that sec.gov requires.
+
+### Added
+- scripts/check_feeds.py reports entry count, HTTP status and newest date for every feed. CI runs it on every push and pull request and raises a warning for any empty feed.
+
 ## [0.2.0] - 2026-12-13
 
 ### Fixed

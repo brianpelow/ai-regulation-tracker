@@ -27,8 +27,11 @@ FEEDS = [
     ("OCC", "https://www.occ.gov/rss/occ_bulletins.xml"),
     ("Federal Reserve", "https://www.federalreserve.gov/feeds/press_all.xml"),
     ("CFPB", "https://www.consumerfinance.gov/about-us/newsroom/feed/"),
-    ("FDIC", "https://www.fdic.gov/news/press-releases/rss.xml"),
-    ("SEC", "https://www.sec.gov/rss/news/press.xml"),
+    # FDIC publishes its feeds through GovDelivery; the old fdic.gov rss.xml no longer serves.
+    ("FDIC", "https://public.govdelivery.com/topics/USFDIC_26/feed.rss"),
+    ("FDIC", "https://public.govdelivery.com/topics/USFDIC_19/feed.rss"),
+    # SEC moved its press release feed; sec.gov also requires a declared User-Agent.
+    ("SEC", "https://www.sec.gov/news/pressreleases.rss"),
     ("FCA", "https://www.fca.org.uk/news/rss.xml"),
     ("ECB", "https://www.ecb.europa.eu/rss/press.html"),
 ]
@@ -49,6 +52,12 @@ AI_KEYWORDS = [
 # Per-feed entry counts from the most recent fetch, so a digest can say which
 # sources returned nothing instead of implying full coverage.
 FEED_HEALTH: dict[str, int] = {}
+
+# sec.gov rejects requests without a declared User-Agent that names the requester.
+USER_AGENT = (
+    "ai-regulation-tracker/0.3 (+https://github.com/brianpelow/ai-regulation-tracker; "
+    "103862833+brianpelow@users.noreply.github.com)"
+)
 
 
 def _keyword_pattern(keyword: str) -> re.Pattern[str]:
@@ -93,7 +102,7 @@ def fetch_all_feeds(max_age_days: int = 7) -> list[RegulatoryItem]:
     for agency, url in FEEDS:
         FEED_HEALTH.setdefault(url, 0)
         try:
-            feed = feedparser.parse(url)
+            feed = feedparser.parse(url, agent=USER_AGENT)
             FEED_HEALTH[url] = len(feed.entries)
             for entry in feed.entries[:15]:
                 title = entry.get("title", "").strip()

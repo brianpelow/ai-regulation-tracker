@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ai-regulation-tracker"
-version = "0.2.0"
+version = "0.3.0"
 description = "Nightly agent monitoring AI regulatory developments across OCC, FCA, ECB, FFIEC, CFPB, and EU AI Act"
 readme = "README.md"
 license = { text = "Apache-2.0" }
