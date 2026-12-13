@@ -94,6 +94,29 @@ def _is_recent(entry: dict, cutoff: datetime) -> bool:
     return published_at >= cutoff
 
 
+def fetch_feed(url: str, timeout: float = 20.0) -> feedparser.FeedParserDict:
+    """Fetch and parse one feed with a hard timeout.
+
+    feedparser.parse(url) sets no network timeout, so one slow feed can hang
+    the whole run. Fetch with httpx, then parse the bytes. The HTTP status is
+    recorded on the result as `status`; any network error yields an empty feed.
+    """
+    try:
+        response = httpx.get(
+            url,
+            headers={"User-Agent": USER_AGENT},
+            timeout=timeout,
+            follow_redirects=True,
+        )
+    except httpx.HTTPError as exc:
+        empty = feedparser.parse(b"")
+        empty["status"] = f"error: {type(exc).__name__}"
+        return empty
+    feed = feedparser.parse(response.content)
+    feed["status"] = response.status_code
+    return feed
+
+
 def fetch_all_feeds(max_age_days: int = 7) -> list[RegulatoryItem]:
     """Fetch items from all regulatory RSS feeds."""
     items = []
@@ -102,7 +125,7 @@ def fetch_all_feeds(max_age_days: int = 7) -> list[RegulatoryItem]:
     for agency, url in FEEDS:
         FEED_HEALTH.setdefault(url, 0)
         try:
-            feed = feedparser.parse(url, agent=USER_AGENT)
+            feed = fetch_feed(url)
             FEED_HEALTH[url] = len(feed.entries)
             for entry in feed.entries[:15]:
                 title = entry.get("title", "").strip()
