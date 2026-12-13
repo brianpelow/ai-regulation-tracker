@@ -22,11 +22,10 @@ from tracker.sources import FEED_HEALTH, RegulatoryItem
 
 # Free models rate-limit and lose free status without warning, so no single
 # model is load-bearing. Tried in order; the first success wins.
-MODEL_CHAIN: tuple[str, ...] = (
-    "qwen/qwen3-coder:free",
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "openrouter/free",
-)
+# Named free models were withdrawn without notice (December 2026: every model
+# this portfolio named had zero provider endpoints). openrouter/free selects an
+# available free model per request; the resolved model is logged.
+MODEL_CHAIN: tuple[str, ...] = ("openrouter/free",)
 
 COVERAGE = (
     "OCC, Federal Reserve, CFPB, FDIC, SEC, FCA and ECB feeds, plus EU AI Act news"
