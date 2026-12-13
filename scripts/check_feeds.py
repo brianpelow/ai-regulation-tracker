@@ -16,7 +16,7 @@ import feedparser
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from tracker.sources import FEEDS, USER_AGENT  # noqa: E402
+from tracker.sources import FEEDS, fetch_feed  # noqa: E402
 
 
 def newest(feed: feedparser.FeedParserDict) -> str:
@@ -33,7 +33,7 @@ def main() -> int:
     in_actions = os.environ.get("GITHUB_ACTIONS") == "true"
     empty = []
     for agency, url in FEEDS:
-        feed = feedparser.parse(url, agent=USER_AGENT)
+        feed = fetch_feed(url)
         status = feed.get("status", "error")
         count = len(feed.entries)
         line = f"{agency:16} status={status!s:5} entries={count:3} newest={newest(feed):10} {url}"
