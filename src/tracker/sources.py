@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-import httpx
+import re
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
 import feedparser
-from dataclasses import dataclass, field
-from datetime import datetime, timezone, timedelta
+import httpx
 
 
 @dataclass
@@ -21,7 +23,8 @@ class RegulatoryItem:
 
 
 FEEDS = [
-    ("OCC", "https://www.occ.gov/news-issuances/rss/occ-news.xml"),
+    ("OCC", "https://www.occ.gov/rss/occ_news.xml"),
+    ("OCC", "https://www.occ.gov/rss/occ_bulletins.xml"),
     ("Federal Reserve", "https://www.federalreserve.gov/feeds/press_all.xml"),
     ("CFPB", "https://www.consumerfinance.gov/about-us/newsroom/feed/"),
     ("FDIC", "https://www.fdic.gov/news/press-releases/rss.xml"),
@@ -37,9 +40,29 @@ AI_KEYWORDS = [
     "AI governance", "model validation", "automated valuation",
     "predictive model", "neural network", "large language model", "LLM",
     "generative AI", "GenAI", "AI Act", "model risk management",
-    "SR 11-7", "OCC 2011-12", "automated system", "decision engine",
+    "SR 11-7", "OCC 2011-12", "SR 26-2", "OCC 2026-13",
+    "agentic", "AI agent", "AI agents",
+    "automated system", "decision engine",
     "risk model", "compliance automation", "RegTech", "SupTech",
 ]
+
+# Per-feed entry counts from the most recent fetch, so a digest can say which
+# sources returned nothing instead of implying full coverage.
+FEED_HEALTH: dict[str, int] = {}
+
+
+def _keyword_pattern(keyword: str) -> re.Pattern[str]:
+    """Match a keyword as a whole term, never as a fragment of another word.
+
+    Acronyms (all upper case, e.g. AI, LLM, RFI) match case-sensitively, so
+    "AI" does not match "said" or "Chair". Phrases match case-insensitively.
+    """
+    flags = 0 if keyword.isupper() else re.IGNORECASE
+    return re.compile(r"(?<![A-Za-z0-9])" + re.escape(keyword) + r"(?![A-Za-z0-9])", flags)
+
+
+def _matches_any(text: str, keywords: list[str]) -> bool:
+    return any(_keyword_pattern(kw).search(text) for kw in keywords)
 
 HORIZON_KEYWORDS = [
     "proposed rule", "comment period", "request for information", "RFI",
@@ -49,19 +72,36 @@ HORIZON_KEYWORDS = [
 ]
 
 
+def _is_recent(entry: dict, cutoff: datetime) -> bool:
+    """True when the entry was published on or after the cutoff.
+
+    An entry with no parseable date is excluded: a digest headed "New This
+    Week" must not carry items whose age it cannot establish.
+    """
+    parsed = entry.get("published_parsed") or entry.get("updated_parsed")
+    if not parsed:
+        return False
+    published_at = datetime(*parsed[:6], tzinfo=timezone.utc)
+    return published_at >= cutoff
+
+
 def fetch_all_feeds(max_age_days: int = 7) -> list[RegulatoryItem]:
     """Fetch items from all regulatory RSS feeds."""
     items = []
     cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
-
+    FEED_HEALTH.clear()
     for agency, url in FEEDS:
+        FEED_HEALTH.setdefault(url, 0)
         try:
             feed = feedparser.parse(url)
+            FEED_HEALTH[url] = len(feed.entries)
             for entry in feed.entries[:15]:
                 title = entry.get("title", "").strip()
                 link = entry.get("link", "").strip()
                 summary = entry.get("summary", entry.get("description", ""))[:600]
                 published = entry.get("published", "")
+                if not _is_recent(entry, cutoff):
+                    continue
 
                 if title and link:
                     items.append(RegulatoryItem(
@@ -96,7 +136,7 @@ def fetch_eu_ai_act() -> list[RegulatoryItem]:
                 for hit in r.json().get("hits", []):
                     title = hit.get("title", "")
                     url = hit.get("url") or f"https://news.ycombinator.com/item?id={hit.get('objectID')}"
-                    if title and any(kw.lower() in title.lower() for kw in ["AI Act", "EU AI", "artificial intelligence act"]):
+                    if title and _matches_any(title, ["AI Act", "EU AI", "artificial intelligence act"]):
                         items.append(RegulatoryItem(
                             title=title,
                             url=url,
@@ -110,14 +150,12 @@ def fetch_eu_ai_act() -> list[RegulatoryItem]:
 
 def is_ai_relevant(item: RegulatoryItem) -> bool:
     """Check if an item is relevant to AI/ML governance."""
-    text = (item.title + " " + item.summary).lower()
-    return any(kw.lower() in text for kw in AI_KEYWORDS)
+    return _matches_any(item.title + " " + item.summary, AI_KEYWORDS)
 
 
 def is_horizon_item(item: RegulatoryItem) -> bool:
     """Check if an item is forward-looking (proposed rules, comment periods)."""
-    text = (item.title + " " + item.summary).lower()
-    return any(kw.lower() in text for kw in HORIZON_KEYWORDS)
+    return _matches_any(item.title + " " + item.summary, HORIZON_KEYWORDS)
 
 
 def gather_all() -> tuple[list[RegulatoryItem], list[RegulatoryItem]]:

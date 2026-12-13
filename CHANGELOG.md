@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+### Fixed
+- Keyword relevance matched substrings, so "AI" matched inside unrelated words. Keywords now match as whole terms; acronyms match case-sensitively.
+- The seven-day recency window was computed but never applied. Entries older than seven days, or undated, are now excluded.
+- OCC feed URL corrected to occ.gov/rss/occ_news.xml; OCC bulletins feed added.
+- LLM model `qwen/qwen3-8b:free` replaced with a three-model fallback chain.
+
+### Removed
+- The fixed list of rotating "engineering implications," including a line citing SR 11-7 as current guidance after its rescission on April 17, 2026.
+
+### Added
+- Generated digests are rejected if they cite a regulation that no source item contains.
+- Digests name any feed that returned no entries.
+- Keywords for SR 26-2, OCC 2026-13 and agentic AI.
+- CI workflow running lint and tests on every push and pull request.
+- Tests: whole-term matching against headlines that were wrongly published, recency, citation detection, fallback text containing no regulatory citation, feed health.
+
 ## [0.1.0] - 2026-05-10
 
 ### Added
