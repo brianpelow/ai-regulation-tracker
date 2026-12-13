@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import feedparser
 import httpx
@@ -81,17 +82,33 @@ HORIZON_KEYWORDS = [
 ]
 
 
+# Date formats feedparser cannot read, seen in live feeds, with the feed's local zone.
+# FCA: "Friday, December 11, 2026 - 16:10", in UK local time.
+_EXTRA_DATE_FORMATS = [("%A, %B %d, %Y - %H:%M", ZoneInfo("Europe/London"))]
+
+
+def entry_datetime(entry: dict) -> datetime | None:
+    """Publication time of a feed entry in UTC, or None if no date can be read."""
+    parsed = entry.get("published_parsed") or entry.get("updated_parsed")
+    if parsed:
+        return datetime(*parsed[:6], tzinfo=timezone.utc)
+    raw = (entry.get("published") or entry.get("updated") or "").strip()
+    for fmt, zone in _EXTRA_DATE_FORMATS:
+        try:
+            return datetime.strptime(raw, fmt).replace(tzinfo=zone).astimezone(timezone.utc)
+        except ValueError:
+            continue
+    return None
+
+
 def _is_recent(entry: dict, cutoff: datetime) -> bool:
     """True when the entry was published on or after the cutoff.
 
-    An entry with no parseable date is excluded: a digest headed "New This
+    An entry with no readable date is excluded: a digest headed "New This
     Week" must not carry items whose age it cannot establish.
     """
-    parsed = entry.get("published_parsed") or entry.get("updated_parsed")
-    if not parsed:
-        return False
-    published_at = datetime(*parsed[:6], tzinfo=timezone.utc)
-    return published_at >= cutoff
+    published_at = entry_datetime(entry)
+    return published_at is not None and published_at >= cutoff
 
 
 def fetch_feed(url: str, timeout: float = 20.0) -> feedparser.FeedParserDict:

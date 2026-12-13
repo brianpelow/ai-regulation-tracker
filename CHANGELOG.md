@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- FCA items were always dropped as undated because the FCA feed writes dates as "Friday, December 11, 2026 - 16:10", which feedparser cannot read. That format is now parsed as UK local time.
+
 ## [0.3.0] - 2026-12-13
 
 ### Fixed

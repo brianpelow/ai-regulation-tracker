@@ -160,3 +160,15 @@ def test_feed_health_names_empty_feeds() -> None:
     assert "https://a.example/feed" not in note
     sources.FEED_HEALTH.clear()
     assert feed_health_note() == ""
+
+
+def test_fca_date_format_is_read_as_uk_time() -> None:
+    from datetime import datetime, timezone
+
+    from tracker.sources import entry_datetime
+
+    winter = entry_datetime({"published": "Friday, December 11, 2026 - 16:10"})
+    summer = entry_datetime({"published": "Friday, July 10, 2026 - 16:10"})
+    assert winter == datetime(2026, 12, 11, 16, 10, tzinfo=timezone.utc)
+    assert summer == datetime(2026, 7, 10, 15, 10, tzinfo=timezone.utc)
+    assert entry_datetime({"published": "sometime last week"}) is None
