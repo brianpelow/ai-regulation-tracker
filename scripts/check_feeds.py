@@ -9,23 +9,18 @@ from __future__ import annotations
 
 import os
 import sys
-import time
 from pathlib import Path
 
 import feedparser
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from tracker.sources import FEEDS, fetch_feed  # noqa: E402
+from tracker.sources import FEEDS, entry_datetime, fetch_feed  # noqa: E402
 
 
 def newest(feed: feedparser.FeedParserDict) -> str:
-    stamps = [
-        e.get("published_parsed") or e.get("updated_parsed")
-        for e in feed.entries
-        if e.get("published_parsed") or e.get("updated_parsed")
-    ]
-    return time.strftime("%Y-%m-%d", max(stamps)) if stamps else "undated"
+    stamps = [d for d in (entry_datetime(e) for e in feed.entries) if d]
+    return max(stamps).strftime("%Y-%m-%d") if stamps else "undated"
 
 
 def main() -> int:
