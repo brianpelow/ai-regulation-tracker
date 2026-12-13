@@ -1,0 +1,25 @@
+name: Publish correction
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print what would happen and change nothing"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  discussions: write
+jobs:
+  correct:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+      - name: Publish correction and notes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          uv sync
+          uv run python scripts/post_correction.py ${{ inputs.dry_run && '--dry-run' || '' }}
