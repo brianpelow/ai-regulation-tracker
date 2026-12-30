@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import httpx
 from datetime import date
+
+import httpx
 
 
 def get_issue_number(token: str, repo: str = "brianpelow/ai-regulation-tracker") -> int:

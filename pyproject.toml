@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,15 +7,14 @@ name = "ai-regulation-tracker"
 version = "0.3.0"
 description = "Nightly agent monitoring AI regulatory developments across OCC, FCA, ECB, FFIEC, CFPB, and EU AI Act"
 readme = "README.md"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
-authors = [{ name = "Brian Pelow", email = "brianpelow@github" }]
+authors = [{ name = "Brian Pelow" }]
 dependencies = [
     "httpx>=0.27.0",
     "feedparser>=6.0.11",
     "openai>=1.30.0",
-    "pydantic>=2.7.0",
-    "beautifulsoup4>=4.12.0",
 ]
 
 [project.optional-dependencies]
@@ -30,3 +29,8 @@ packages = ["src/tracker"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+# Named rather than inherited, so a ruff upgrade cannot change what fails CI.
+select = ["E4", "E7", "E9", "F", "I", "B"]
+ignore = ["B008"]  # Typer declares options in argument defaults

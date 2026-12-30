@@ -15,7 +15,7 @@ import feedparser
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from tracker.sources import FEEDS, entry_datetime, fetch_feed  # noqa: E402
+from tracker.sources import FEEDS, entry_datetime, fetch_feed
 
 
 def newest(feed: feedparser.FeedParserDict) -> str:

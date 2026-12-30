@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import feedparser
@@ -91,11 +91,11 @@ def entry_datetime(entry: dict) -> datetime | None:
     """Publication time of a feed entry in UTC, or None if no date can be read."""
     parsed = entry.get("published_parsed") or entry.get("updated_parsed")
     if parsed:
-        return datetime(*parsed[:6], tzinfo=timezone.utc)
+        return datetime(*parsed[:6], tzinfo=UTC)
     raw = (entry.get("published") or entry.get("updated") or "").strip()
     for fmt, zone in _EXTRA_DATE_FORMATS:
         try:
-            return datetime.strptime(raw, fmt).replace(tzinfo=zone).astimezone(timezone.utc)
+            return datetime.strptime(raw, fmt).replace(tzinfo=zone).astimezone(UTC)
         except ValueError:
             continue
     return None
@@ -137,7 +137,7 @@ def fetch_feed(url: str, timeout: float = 20.0) -> feedparser.FeedParserDict:
 def fetch_all_feeds(max_age_days: int = 7) -> list[RegulatoryItem]:
     """Fetch items from all regulatory RSS feeds."""
     items = []
-    cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
+    cutoff = datetime.now(UTC) - timedelta(days=max_age_days)
     FEED_HEALTH.clear()
     for agency, url in FEEDS:
         FEED_HEALTH.setdefault(url, 0)
@@ -177,7 +177,7 @@ def fetch_eu_ai_act() -> list[RegulatoryItem]:
                 params={
                     "query": "EU AI Act regulation enforcement",
                     "tags": "story",
-                    "numericFilters": f"created_at_i>{int((datetime.now(timezone.utc) - timedelta(days=7)).timestamp())}",
+                    "numericFilters": f"created_at_i>{int((datetime.now(UTC) - timedelta(days=7)).timestamp())}",
                     "hitsPerPage": 5,
                 }
             )
