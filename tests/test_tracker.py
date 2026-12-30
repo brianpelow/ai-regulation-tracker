@@ -1,11 +1,17 @@
 """Tests for AI Regulation Tracker."""
 
-from tracker.sources import RegulatoryItem, is_ai_relevant, is_horizon_item, AI_KEYWORDS
 import datetime
 import time
+from datetime import UTC
 
 from tracker import sources
-from tracker.sources import _is_recent
+from tracker.sources import (
+    AI_KEYWORDS,
+    RegulatoryItem,
+    _is_recent,
+    is_ai_relevant,
+    is_horizon_item,
+)
 from tracker.synthesizer import (
     _template_digest,
     feed_health_note,
@@ -113,7 +119,7 @@ def test_sr_26_2_is_relevant() -> None:
 # --- Recency --------------------------------------------------------------------
 
 def test_recency_excludes_old_and_undated_entries() -> None:
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.UTC)
     cutoff = now - datetime.timedelta(days=7)
     fresh = {"published_parsed": time.gmtime((now - datetime.timedelta(days=1)).timestamp())}
     stale = {"published_parsed": time.gmtime((now - datetime.timedelta(days=40)).timestamp())}
@@ -163,12 +169,12 @@ def test_feed_health_names_empty_feeds() -> None:
 
 
 def test_fca_date_format_is_read_as_uk_time() -> None:
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from tracker.sources import entry_datetime
 
     winter = entry_datetime({"published": "Friday, December 11, 2026 - 16:10"})
     summer = entry_datetime({"published": "Friday, July 10, 2026 - 16:10"})
-    assert winter == datetime(2026, 12, 11, 16, 10, tzinfo=timezone.utc)
-    assert summer == datetime(2026, 7, 10, 15, 10, tzinfo=timezone.utc)
+    assert winter == datetime(2026, 12, 11, 16, 10, tzinfo=UTC)
+    assert summer == datetime(2026, 7, 10, 15, 10, tzinfo=UTC)
     assert entry_datetime({"published": "sometime last week"}) is None

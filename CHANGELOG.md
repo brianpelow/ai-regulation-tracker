@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-30
+
+### Added
+- First architecture decision record: a digest claims only what that day's sources say.
+- Security policy.
+
+### Security
+- GitHub Actions are pinned to commit hashes, and workflows run with read-only tokens unless a job needs more.
+- The dependency lock file is committed, checked in CI and refreshed.
+
 ## [Unreleased]
 
 ### Fixed

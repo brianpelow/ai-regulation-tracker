@@ -13,9 +13,9 @@ REPO_ROOT = Path(__file__).parent.parent
 
 
 def run() -> None:
+    from tracker.publisher import get_issue_number, publish
     from tracker.sources import gather_all
     from tracker.synthesizer import generate_digest
-    from tracker.publisher import get_issue_number, publish
 
     api_key = os.environ.get("OPENROUTER_API_KEY", "")
     github_token = os.environ.get("GITHUB_TOKEN", "")
